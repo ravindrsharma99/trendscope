@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LocationType {
+  WORLD
+  COUNTRY
+  STATE
+  CITY
+}
+
+enum JobType {
+  INGEST
+  ARTICLES
+  SUMMARIZE
+  REFRESH_ARTICLES
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model Location {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String
+  path        String       @unique
+  type        LocationType
+  parentId    String?
+  parent      Location?    @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Location[]   @relation("LocationHierarchy")
+  countryCode String?
+  timezone    String?
+  isActive    Boolean      @default(true)
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  trends      Trend[]
+
+  @@unique([parentId, slug])
+  @@index([type, isActive])
+  @@index([countryCode])
+}
+
+model Provider {
+  key           String    @id
+  name          String
+  description   String
+  enabled       Boolean   @default(false)
+  isMock        Boolean   @default(false)
+  homepageUrl   String?
+  coverage      Json      @default("{}")
+  periods       String[]  @default([])
+  geographies   String[]  @default([])
+  lastRunAt     DateTime?
+  lastSuccessAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  trends        Trend[]
+}
+
+model Trend {
+  id                String          @id @default(cuid())
+  keyword           String
+  slug              String          @unique
+  category          String
+  locationId        String
+  location          Location        @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  sourceProvider    String
+  provider          Provider        @relation(fields: [sourceProvider], references: [key], onDelete: Restrict)
+  sourceTrendId     String?
+  sourceUrl         String?
+  sourceMetricLabel String?
+  searchInterest    Float?
+  trendGrowth       Float?
+  relatedQueries    String[]        @default([])
+  articleCount      Int             @default(0)
+  firstDetectedAt   DateTime
+  lastDetectedAt    DateTime
+  fetchedAt         DateTime
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  snapshots         TrendSnapshot[]
+  articles          TrendArticle[]
+  insight           TopicInsight?
+
+  @@unique([sourceProvider, locationId, keyword])
+  @@index([locationId, lastDetectedAt])
+  @@index([category, lastDetectedAt])
+  @@index([lastDetectedAt])
+  @@index([sourceProvider])
+}
+
+model TrendSnapshot {
+  id            String   @id @default(cuid())
+  trendId       String
+  trend         Trend    @relation(fields: [trendId], references: [id], onDelete: Cascade)
+  interestValue Float
+  recordedAt    DateTime
+
+  @@unique([trendId, recordedAt])
+  @@index([trendId, recordedAt])
+  @@index([recordedAt])
+}
+
+model Article {
+  id                    String         @id @default(cuid())
+  title                 String
+  canonicalUrl          String         @unique
+  publisher             String
+  author                String?
+  publishedAt           DateTime?
+  extractedText         String?
+  extractedTextRetained Boolean        @default(false)
+  summary               String?
+  contentHash           String
+  fetchedAt             DateTime       @default(now())
+  language              String?        @default("en")
+  sourceProvider        String?
+  isHidden              Boolean        @default(false)
+  isDemo                Boolean        @default(false)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  trends                TrendArticle[]
+
+  @@index([contentHash])
+  @@index([publisher])
+  @@index([publishedAt])
+  @@index([isHidden, fetchedAt])
+}
+
+model TrendArticle {
+  trendId        String
+  articleId      String
+  trend          Trend   @relation(fields: [trendId], references: [id], onDelete: Cascade)
+  article        Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  relevanceScore Float   @default(0)
+
+  @@id([trendId, articleId])
+  @@index([articleId])
+}
+
+model TopicInsight {
+  id               String   @id @default(cuid())
+  trendId          String   @unique
+  trend            Trend    @relation(fields: [trendId], references: [id], onDelete: Cascade)
+  explanation      String
+  whyTrending      String
+  developments     String[] @default([])
+  relatedKeywords  String[] @default([])
+  sourceArticleIds String[] @default([])
+  generatedAt      DateTime @default(now())
+  provider         String   @default("demo-editorial")
+  model            String?
+  isAiGenerated    Boolean  @default(false)
+  isDemo           Boolean  @default(true)
+}
+
+model IngestionJob {
+  id          String    @id @default(cuid())
+  type        JobType
+  status      JobStatus @default(QUEUED)
+  providerKey String?
+  triggeredBy String    @default("scheduler")
+  stats       Json?
+  error       String?
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
+  runAfter    DateTime  @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, runAfter])
+  @@index([createdAt])
+  @@index([providerKey])
+}
+
+model SystemStatus {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedAt])
+}

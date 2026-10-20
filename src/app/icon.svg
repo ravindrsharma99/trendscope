@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TrendScope">
+  <rect width="64" height="64" rx="15" fill="#8bcf28"/>
+  <g fill="none" stroke="#0d1807" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M53 31a21 21 0 0 0-6.1-14.8"/>
+    <path d="M11 31a21 21 0 0 1 6.1-14.8"/>
+    <path d="M47.5 22.5a13 13 0 0 0-6.2-3.4"/>
+    <path d="M16.5 22.5a13 13 0 0 1 6.2-3.4"/>
+    <path d="M32 32l12-12"/>
+    <circle cx="32" cy="32" r="4" fill="#0d1807" stroke="none"/>
+    <path d="M32 42v5"/>
+    <path d="M42 32h5"/>
+    <path d="M32 17v5"/>
+    <path d="M17 32h5"/>
+  </g>
+</svg>

@@ -1,0 +1,146 @@
+# ---------------------------------------------------------------------------
+# TrendScope local stack
+#
+#   docker compose up --build
+#
+# Starts PostgreSQL, applies migrations, seeds the demo dataset, then runs the
+# web app, worker, and optional content service.
+#
+# The default configuration is demo-only: live providers and AI are disabled.
+# See README.md before enabling a live source or pointing this at production.
+# ---------------------------------------------------------------------------
+
+name: trendscope
+
+x-app-environment: &app-environment
+  DATABASE_URL: postgresql://trendscope:trendscope@postgres:5432/trendscope?schema=public
+  NEXT_PUBLIC_APP_URL: http://localhost:3010
+  ADMIN_PASSWORD: trendscope-admin
+  ADMIN_SESSION_SECRET: local-compose-secret-change-me-please-32
+  MOCK_PROVIDER_ENABLED: "true"
+  GOOGLE_TRENDS_RSS_ENABLED: "false"
+  GOOGLE_TRENDS_GEOS: US,IN,GB,CA,AU,DE,FR,JP,BR
+  CONTENT_SERVICE_ENABLED: "false"
+  CONTENT_SERVICE_URL: http://content-extractor:8020
+  STORE_FULL_ARTICLE_TEXT: "false"
+  ALLOW_FULL_TEXT_RETURN: "false"
+  AI_ENABLED: "false"
+  AI_PROVIDER: openai-compatible
+  AI_BASE_URL: https://api.openai.com/v1
+  AI_MODEL: gpt-4o-mini
+  TRENDS_CACHE_TTL_MS: "30000"
+  RATE_LIMIT_PER_MINUTE: "120"
+  LOG_LEVEL: info
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: trendscope
+      POSTGRES_PASSWORD: trendscope
+      POSTGRES_DB: trendscope
+    ports:
+      - "5433:5432"
+    volumes:
+      - trendscope-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trendscope -d trendscope"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  content-extractor:
+    build:
+      context: ./services/content-extractor
+    environment:
+      PORT: "8020"
+      LOG_LEVEL: info
+      ALLOW_FULL_TEXT_RETURN: "false"
+      EXTRACTOR_API_KEY: ""
+      NEWS_RSS_TEMPLATE: https://news.google.com/rss/search?q={query}&hl=en-US&gl={geo}&ceid={geo}:en
+    ports:
+      - "8020:8020"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8020/health')"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  migrate:
+    image: trendscope-web:local
+    build:
+      context: .
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      <<: *app-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    image: trendscope-web:local
+    build:
+      context: .
+    command: ["npm", "run", "db:seed"]
+    environment:
+      <<: *app-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  web:
+    image: trendscope-web:local
+    build:
+      context: .
+    command: ["npm", "run", "start"]
+    environment:
+      <<: *app-environment
+    ports:
+      - "3010:3010"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      content-extractor:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:3010/api/health >/dev/null 2>&1 || exit 1"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  worker:
+    image: trendscope-web:local
+    build:
+      context: .
+    command: ["npm", "run", "worker"]
+    environment:
+      <<: *app-environment
+      INGEST_CRON: "*/30 * * * *"
+      ARTICLE_REFRESH_CRON: "15 */6 * * *"
+      SUMMARY_CRON: "45 */12 * * *"
+      RUN_INGEST_ON_START: "false"
+      WORKER_POLL_MS: "5000"
+      ADMIN_JOB_INLINE: "false"
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  trendscope-postgres:

@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas: 245 247 242;
+  --panel: 255 255 255;
+  --raised: 239 243 234;
+  --line: 218 224 214;
+  --ink: 20 27 23;
+  --muted: 99 112 103;
+  --accent: 139 207 40;
+  --accent-ink: 13 24 7;
+  --positive: 16 163 108;
+  --negative: 222 69 69;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: 9 13 14;
+  --panel: 16 21 22;
+  --raised: 23 30 30;
+  --line: 43 53 52;
+  --ink: 238 243 233;
+  --muted: 145 158 149;
+  --accent: 190 242 100;
+  --accent-ink: 12 20 8;
+  --positive: 52 211 153;
+  --negative: 248 113 113;
+  color-scheme: dark;
+}
+
+* {
+  border-color: rgb(var(--line));
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background-color: rgb(var(--canvas));
+  background-image:
+    radial-gradient(900px 420px at 82% -8%, rgb(var(--accent) / 0.09), transparent 64%),
+    radial-gradient(700px 400px at 6% 8%, rgb(var(--accent) / 0.045), transparent 70%);
+  color: rgb(var(--ink));
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(var(--accent) / 0.35);
+  color: rgb(var(--ink));
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--line));
+  border: 3px solid rgb(var(--canvas));
+  border-radius: 999px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-panel/90 shadow-soft backdrop-blur-sm;
+  }
+
+  .card-flat {
+    @apply rounded-2xl border border-line bg-panel/70;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-muted;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+  }
+
+  .input-shell {
+    @apply rounded-xl border border-line bg-panel text-sm text-ink shadow-sm transition-colors placeholder:text-muted/70 hover:border-muted/40 focus-within:border-accent/60;
+  }
+
+  .kbd {
+    @apply rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[10px] text-muted;
+  }
+
+  .table-row-hover {
+    @apply transition-colors hover:bg-raised/70;
+  }
+
+  .stagger > * {
+    animation: fadeIn 0.45s ease both;
+  }
+
+  .stagger > *:nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .stagger > *:nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .stagger > *:nth-child(4) {
+    animation-delay: 120ms;
+  }
+
+  .stagger > *:nth-child(5) {
+    animation-delay: 160ms;
+  }
+
+  .stagger > *:nth-child(6) {
+    animation-delay: 200ms;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.recharts-cartesian-axis-tick-value {
+  font-size: 10px;
+}
+
+.recharts-default-tooltip {
+  border-radius: 12px !important;
+}

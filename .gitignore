@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+dist
+coverage
+*.log
+.env
+.env.*
+!.env.example
+services/content-extractor/.venv
+services/content-extractor/**/__pycache__
+.pytest_cache
+.DS_Store
+prisma/dev.db
+tsconfig.tsbuildinfo

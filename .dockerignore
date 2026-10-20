@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+dist
+coverage
+.git
+.gitignore
+*.log
+.env
+.env.*
+!.env.example
+tsconfig.tsbuildinfo
+services/content-extractor/.venv
+services/content-extractor/**/__pycache__
+services/content-extractor/.pytest_cache
+.DS_Store
